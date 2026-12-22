@@ -1,0 +1,236 @@
+<?php
+ include "connection.php";
+session_start();
+
+$currentPath = str_replace('\\','/', $_SERVER['PHP_SELF']);
+if (isset($_SESSION['login_admin']) && !isset($_SESSION['student_reset'])) {
+    if (strpos($currentPath, '/admin/') === false) {
+        header('Location: admin/index');
+        exit;
+    }
+} elseif (isset($_SESSION['login_user']) && !isset($_SESSION['student_reset'])) {
+    if (strpos($currentPath, '/student/') === false) {
+        header('Location: student/index');
+        exit;
+    }
+}
+
+if (isset($_SESSION['student_reset'])) {
+
+    if (time() - $_SESSION['student_reset_time'] > 300) {
+        unset($_SESSION['student_reset']);
+        unset($_SESSION['student_reset_time']);
+    }
+}
+
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#2b2444">
+    <title>Online Library Management</title>
+
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/logo.png">
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+    <link rel="stylesheet" href="https://www.w3schools.com/w3css/5/w3.css">
+    <link rel="stylesheet" type="text/css" href="styles.css?v=<?php echo @filemtime(__DIR__.'/styles.css'); ?>">
+    <link rel="stylesheet" type="text/css" href="responsive.css?v=<?php echo @filemtime(__DIR__.'/responsive.css'); ?>">
+
+<style>
+.timer-box {
+    display: inline-block;
+    background: linear-gradient(90deg, #ffecd2 0%, #fcb69f 100%);
+    color: #333;
+    font-weight: bold;
+    font-size: 15px;
+    border-radius: 25px;
+    padding: 10px 25px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    margin-right: 15px;
+    letter-spacing: 2px;
+    border: 2px solid #fcb69f;
+    transition: background 0.3s, color 0.3s;
+}
+.timer-box.expired {
+    background: #ff4e50;
+    color: #fff;
+    border-color: #ff4e50;
+}
+</style>
+
+</head>
+<body>
+
+<?php
+if(isset($_SESSION['login_user'])) {
+  $r=mysqli_query($db, "SELECT COUNT(status) AS total FROM `message` WHERE sender='admin' AND status='no' AND username='$_SESSION[login_user]';");
+  $c=mysqli_fetch_assoc($r);
+
+  $b= mysqli_query($db, "SELECT * FROM `issue_book` WHERE username='$_SESSION[login_user]' AND approve='Yes' ORDER BY `return` ASC limit 0,1;");
+  $bid = mysqli_fetch_assoc($b);
+  $re = null;
+  if ($bid && isset($bid['bid'])) {
+    $t = mysqli_query($db, "SELECT * FROM timer WHERE `name`= '$_SESSION[login_user]' AND bid = '{$bid['bid']}';");
+    $re = mysqli_fetch_assoc($t);
+  }
+
+}
+?>
+        <header>
+            <a href="index">
+            <img src="images/logo.png" alt="Library Logo" class="logo">
+
+            <p class="logofont">Online Library Management System</p>
+            </a>
+            <nav class="navbar">
+              <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" style="z-index:1301;position:relative;"><span class="bar"></span></button>
+              <div class="drawer-backdrop" hidden></div>
+              <div class="nav-links">
+
+<script>
+  (function(){
+
+    try {
+      var target = document.getElementById('demo');
+      if (!target) return;
+      var raw = "<?php echo isset($re['tm']) ? addslashes($re['tm']) : ''; ?>";
+      if (!raw) return;
+      var countDownDate = new Date(raw).getTime();
+      if (isNaN(countDownDate)) return;
+
+      function tick(){
+        var now = Date.now();
+        var distance = countDownDate - now;
+        if (distance <= 0) {
+          target.textContent = 'EXPIRED';
+          target.classList.add('expired');
+          clearInterval(timer);
+          return;
+        }
+        var days = Math.floor(distance / (1000 * 60 * 60 * 24));
+        var hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        var minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        var seconds = Math.floor((distance % (1000 * 60)) / 1000);
+        target.textContent = days + 'd ' + hours + 'h ' + minutes + 'm ' + seconds + 's ';
+        target.classList.remove('expired');
+      }
+
+      tick();
+      var timer = setInterval(tick, 1000);
+    } catch (e) {
+      console && console.error && console.error('timer error', e);
+    }
+  })();
+</script>
+
+           <a href="index" class="nav-btn home"> <i class="fa fa-home"></i> Home</a>
+             <a href="books" class="nav-btn books"> <i class="fa fa-book"></i> Books</a>
+            <a href="contact" class="nav-btn feedback"> <i class="fa fa-comment"></i> Feedback</a>
+                <?php
+                if(isset($_SESSION['login_user'])) {
+                        ?>
+                <a href="fine" class="nav-btn books"> Fines </a>
+
+                <?php
+                      }
+                      ?>
+
+<div class="rightend ">
+  <?php
+                      if(isset($_SESSION['login_user'])) {
+                        ?>
+                        <a> <span id="demo" class="timer-box"></span> </a>
+                        <a href="message" class="nav-btn admin"><span class="glyphicon glyphicon-envelope"> </span>
+                         <span class="badge bg-green">
+                          <?php echo $c['total']; ?>
+                         </span></a>
+                        <a href="profile" class="nav-btn admin">
+
+                        <?php
+                          echo "<img class='img-circle profile_img' height=25 width=25 src='images/".$_SESSION['pic']." '>  ";
+                          echo " " . $_SESSION['login_user'] . "!";
+                        ?>
+
+                        </a>
+
+                    <a href="logout" class="nav-btn student"><span class="glyphicon glyphicon-log-out"> </span>Log out</a>
+
+                    <?php
+                      }
+                      else {
+                    ?>
+                    <a href="login" class="nav-btn student"> <i class="fa fa-sign-in-alt"></i>  Login</a>
+
+                    <?php
+                      }
+                    ?>
+                </div>
+              </div>
+            </nav>
+            <script>
+
+              (function(){
+                function initNavToggle(){
+                  var btn = document.querySelector('.menu-toggle');
+                  var backdrop = document.querySelector('.drawer-backdrop');
+                  if (!btn) return;
+
+                  try { btn.style.zIndex = '1101'; } catch(e){}
+                  function setState(open){
+                    document.body.classList.toggle('nav-open', open);
+                    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+                    if (backdrop) backdrop.toggleAttribute('hidden', !open);
+                  }
+                  function toggle(){
+                    setState(!document.body.classList.contains('nav-open'));
+                  }
+                  btn.addEventListener('click', toggle);
+                  if (backdrop) backdrop.addEventListener('click', function(){ setState(false); });
+                  document.addEventListener('keydown', function(e){
+                    if ((e.key === 'Escape' || e.keyCode === 27) && document.body.classList.contains('nav-open')) setState(false);
+                  });
+                  window.addEventListener('resize', function(){
+                    if (window.innerWidth > 1024 && document.body.classList.contains('nav-open')) setState(false);
+                  });
+                }
+                if (document.readyState === 'loading') {
+                  document.addEventListener('DOMContentLoaded', initNavToggle);
+                } else {
+                  initNavToggle();
+                }
+              })();
+            </script>
+
+    <?php
+    if(isset($_SESSION['login_user'])) {
+      $day=0;
+        $exp= '<p style="color:yellow; background-color: red;"> EXPIRED </p>';
+
+        $res = mysqli_query($db, "SELECT `return` from issue_book WHERE username='$_SESSION[login_user]' AND approve = '$exp';");
+        while($row = mysqli_fetch_assoc($res)) {
+            $d = strtotime($row['return']);
+            $c = strtotime(date("Y-m-d"));
+            $diff = $c - $d;
+            if($diff > 0) {
+              $day = $day + floor($diff / (60 * 60 * 24));
+
+            }
+          }
+           $_SESSION['fine'] = $day*.10;
+
+    } else {
+
+    }
+    ?>
+        </header>
+
+</body>
+</html>
