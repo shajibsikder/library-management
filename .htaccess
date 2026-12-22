@@ -1,0 +1,10 @@
+RewriteEngine On
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^([a-zA-Z0-9_-]+)$ $1.php [L]
+
+# Note: if you want custom error pages, uncomment and set the correct
+# subfolder path for your hosting (e.g. /your-folder/error.php).
+# ErrorDocument 404 /error.php
+# ErrorDocument 500 /error.php
